@@ -107,7 +107,7 @@ Please attach them when you [open an issue](https://github.com/swork1/nucleus-di
 ## Build from source
 
 You need Windows, PowerShell, and a 64-bit MinGW-w64 `gcc` on PATH (for example from
-[MSYS2](https://www.msys2.org/): `pacman -S mingw-w64-x86_64-gcc`).
+[MSYS2](https://www.msys2.org/): `pacman -S mingw-w64-ucrt-x86_64-gcc`).
 
 ```powershell
 git clone https://github.com/swork1/nucleus-dirt-town.git

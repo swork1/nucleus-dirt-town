@@ -14,7 +14,7 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Check handler parses as ES5
         shell: pwsh
@@ -22,23 +22,23 @@ jobs:
           npx --yes acorn@8.14.0 --ecma5 --silent "handlers/Dirt Town.js"
           if ($LASTEXITCODE -ne 0) { throw "handlers/Dirt Town.js is not valid ES5 (Nucleus Co-op's Jint needs ES5)." }
 
-      - name: Install MinGW-w64
+      - name: Install MinGW-w64 (UCRT64)
         id: msys2
         uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: false
-          install: mingw-w64-x86_64-gcc
+          install: mingw-w64-ucrt-x86_64-gcc
 
       - name: Build and package
         shell: pwsh
         run: |
-          $gcc = Join-Path "${{ steps.msys2.outputs.msys2-location }}" "mingw64\bin\gcc.exe"
+          $gcc = Join-Path "${{ steps.msys2.outputs.msys2-location }}" "ucrt64\bin\gcc.exe"
           $env:PATH = (Split-Path $gcc) + ";" + $env:PATH
           ./tools/build.ps1 -Compiler $gcc
           ./tools/package.ps1 -SkipBuild
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: dirt-town-nucleus
           path: dist/*
