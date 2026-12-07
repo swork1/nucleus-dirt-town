@@ -4,7 +4,14 @@ Play [Dirt Town](https://store.steampowered.com/app/5275590/) split-screen on on
 [Nucleus Co-op](https://github.com/SplitScreen-Me/splitscreenme-nucleus): **2–4 players**, side by side, stacked,
 or in a 2x2 grid, with controllers or keyboard and mouse.
 
+![Four players in the same Dirt Town site, in a 2x2 grid](docs/screenshot-4-players.jpg)
+
+<details>
+<summary>Two players, one window above the other</summary>
+
 ![Two players in the same Dirt Town site, one window above the other](docs/screenshot-2-players.jpg)
+
+</details>
 
 Dirt Town's co-op is online-only. This handler starts one copy of the game per player, gives each copy its own
 emulated Steam account, and connects them to each other on your PC. Player 1 can keep using your normal Steam
