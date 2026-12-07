@@ -1,0 +1,44 @@
+name: Bug report
+description: Something doesn't work in split-screen
+labels: [bug]
+body:
+  - type: input
+    id: handler-version
+    attributes:
+      label: Handler version
+      description: From `handlers\Dirt Town\BUILD-INFO.txt`
+    validations:
+      required: true
+  - type: input
+    id: nucleus-version
+    attributes:
+      label: Nucleus Co-op version
+      placeholder: v2.4.2
+    validations:
+      required: true
+  - type: input
+    id: game-build
+    attributes:
+      label: Dirt Town build
+      description: Shown on the game's main menu
+  - type: textarea
+    id: setup
+    attributes:
+      label: Setup
+      description: Number of players, layout, and input devices (controller models, keyboard/mouse).
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: |
+        Attach the latest `run.*.log` for each player from `%USERPROFILE%\NucleusCoop\Player<N>\AppData\Roaming\Dirt Town\<id>\log\`, and Nucleus Co-op's `debug-log.txt` if you have it.
+        Logs can contain your Windows user name in file paths; remove anything you don't want to share.

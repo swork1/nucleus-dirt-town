@@ -1,0 +1,10 @@
+# Build output (built by tools/build.ps1, shipped in release packages)
+/dist/
+/handlers/Dirt Town/shim/*.dll
+
+# Local test output
+*.log
+*.o
+*.obj
+*.exp
+*.lib
