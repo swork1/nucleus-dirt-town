@@ -208,6 +208,14 @@ Game.AddOption(
 );
 
 Game.AddOption(
+  "Debug Overlay",
+  "Shows or hides the game's network/debug panel in the top-left corner of every window.",
+  "debug_overlay",
+  ["Off", "Keep"],
+  "Off"
+);
+
+Game.AddOption(
   "Player 1 Profile",
   "Use your local Steam name & saves (two-way sync) for Player 1, or keep Player 1 isolated.",
   "p1_real_steam",
@@ -510,6 +518,10 @@ Game.Play = function() {
   var optRenderScale = Context.Options["render_scale"];
   if (optRenderScale && optRenderScale !== "keep") {
     lines = upsertTopLevelTomlKey(lines, "render_scale", String(optRenderScale));
+  }
+
+  if (Context.Options["debug_overlay"] !== "Keep") {
+    lines = upsertTopLevelTomlKey(lines, "debug_overlay", "false");
   }
 
   var optMuteExtra = Context.Options["mute_extra"];

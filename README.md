@@ -52,6 +52,7 @@ These appear in Nucleus Co-op before you press Play.
 | Graphics Quality | medium | Graphics preset for every window. `keep` leaves the game's setting alone. |
 | Render Scale (%) | 100 | Resolution scale for every window. Lower it if the game runs slowly with several windows. |
 | Mute Player 2+ Audio | No | Mutes the game in windows 2–4 so audio doesn't double up. |
+| Debug Overlay | Off | Hides the game's network/debug panel in the top-left corner of each window. Choose *Keep* to leave the game's own setting alone. |
 
 ## Saves
 

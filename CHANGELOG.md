@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- New option **Debug Overlay** (default *Off*): hides the game's network/debug panel in every window.
+
 ## 1.0.0
 
 First public release.
