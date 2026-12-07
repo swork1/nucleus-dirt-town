@@ -38,7 +38,7 @@ jobs:
           ./tools/build.ps1 -Compiler $gcc
           ./tools/package.ps1 -SkipBuild
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: dirt-town-nucleus
           path: dist/*
