@@ -529,6 +529,95 @@ __declspec(dllexport) int __cdecl SteamAPI_ISteamNetworkingSockets_ReceiveMessag
     return n;
 }
 
+/* ---- Raw mouse input for multiple keyboards/mice ----
+ *
+ * While the game captures the mouse (looking around, driving), SDL3 ignores WM_MOUSEMOVE/WM_xBUTTON and reads the
+ * mouse only through GetRawInputBuffer() on its own thread. ProtoInput gives each instance its own mouse by posting
+ * WM_INPUT messages that only its GetRawInputData() hook can decode; it doesn't cover GetRawInputBuffer(). The two
+ * hooks below hand those posted messages to SDL. Without ProtoInput redirection they behave like the originals. */
+#define PROTO_RAWINPUT_TAG 0xAB000000u
+#define ALIGN8(n) (((n) + 7u) & ~7u)
+
+static bool rawinput_message_pending(void) {
+    MSG msg;
+    return PeekMessageW(&msg, NULL, WM_INPUT, WM_INPUT, PM_NOREMOVE) && msg.message == WM_INPUT;
+}
+
+static UINT WINAPI hook_GetRawInputBuffer(PRAWINPUT pData, PUINT pcbSize, UINT cbSizeHeader) {
+    if (!pcbSize || cbSizeHeader != sizeof(RAWINPUTHEADER)) return GetRawInputBuffer(pData, pcbSize, cbSizeHeader);
+
+    const UINT capacity = *pcbSize;
+    UINT n = GetRawInputBuffer(pData, pcbSize, cbSizeHeader);
+    if (n != 0) return n;
+    if (!pData) {
+        if (*pcbSize < sizeof(RAWINPUT) && rawinput_message_pending()) *pcbSize = sizeof(RAWINPUT);
+        return 0;
+    }
+
+    UINT used = 0;
+    while (rawinput_message_pending()) {
+        if (capacity - used < sizeof(RAWINPUT)) {
+            if (n > 0) break;
+            *pcbSize = sizeof(RAWINPUT);
+            SetLastError(ERROR_INSUFFICIENT_BUFFER);
+            return (UINT)-1;
+        }
+        MSG msg;
+        if (!PeekMessageW(&msg, NULL, WM_INPUT, WM_INPUT, PM_REMOVE) || msg.message != WM_INPUT) break;
+
+        RAWINPUT ri;
+        UINT size = sizeof(ri);
+        const UINT got = GetRawInputData((HRAWINPUT)msg.lParam, RID_INPUT, &ri, &size, sizeof(RAWINPUTHEADER));
+        if (((UINT)msg.lParam & 0xFF000000u) != PROTO_RAWINPUT_TAG) {
+            DefWindowProcW(msg.hwnd, msg.message, msg.wParam, msg.lParam); /* lets Windows free a real packet */
+        }
+        if (got == (UINT)-1 || got == 0) continue;
+        if (ri.header.dwType != RIM_TYPEMOUSE && ri.header.dwType != RIM_TYPEKEYBOARD) continue;
+
+        ri.header.dwSize = sizeof(RAWINPUT); /* the caller steps through the buffer by dwSize */
+        memcpy((uint8_t*)pData + used, &ri, sizeof(ri));
+        used += ALIGN8((UINT)sizeof(ri));
+        n++;
+    }
+    return n;
+}
+
+static DWORD WINAPI hook_MsgWaitForMultipleObjects(DWORD nCount, const HANDLE *pHandles, BOOL fWaitAll,
+                                                   DWORD dwMilliseconds, DWORD dwWakeMask) {
+    if (dwWakeMask == QS_RAWINPUT && !fWaitAll) {
+        /* Posted WM_INPUT counts as QS_POSTMESSAGE, and doesn't wake the wait again once it has been peeked at. */
+        if (rawinput_message_pending()) return WAIT_OBJECT_0 + nCount;
+        dwWakeMask |= QS_POSTMESSAGE;
+    }
+    return MsgWaitForMultipleObjects(nCount, pHandles, fWaitAll, dwMilliseconds, dwWakeMask);
+}
+
+/* Points the game's own import of a user32 function at a replacement. */
+static void patch_game_import(const char *name, void *replacement) {
+    uint8_t *base = (uint8_t*)GetModuleHandleW(NULL);
+    const IMAGE_NT_HEADERS *nt = (const IMAGE_NT_HEADERS*)(base + ((const IMAGE_DOS_HEADER*)base)->e_lfanew);
+    const IMAGE_DATA_DIRECTORY dir = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
+    if (dir.VirtualAddress == 0) return;
+
+    const IMAGE_IMPORT_DESCRIPTOR *imp = (const IMAGE_IMPORT_DESCRIPTOR*)(base + dir.VirtualAddress);
+    for (; imp->Name; imp++) {
+        if (lstrcmpiA((const char*)(base + imp->Name), "user32.dll") != 0 || !imp->OriginalFirstThunk) continue;
+        const IMAGE_THUNK_DATA *names = (const IMAGE_THUNK_DATA*)(base + imp->OriginalFirstThunk);
+        IMAGE_THUNK_DATA *slots = (IMAGE_THUNK_DATA*)(base + imp->FirstThunk);
+        for (; names->u1.AddressOfData; names++, slots++) {
+            if (IMAGE_SNAP_BY_ORDINAL(names->u1.Ordinal)) continue;
+            const IMAGE_IMPORT_BY_NAME *entry = (const IMAGE_IMPORT_BY_NAME*)(base + names->u1.AddressOfData);
+            if (strcmp((const char*)entry->Name, name) != 0) continue;
+            DWORD old;
+            if (VirtualProtect(&slots->u1.Function, sizeof(slots->u1.Function), PAGE_READWRITE, &old)) {
+                slots->u1.Function = (ULONG_PTR)replacement;
+                VirtualProtect(&slots->u1.Function, sizeof(slots->u1.Function), old, &old);
+            }
+            return;
+        }
+    }
+}
+
 BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved) {
     (void)lpvReserved;
     if (fdwReason == DLL_PROCESS_ATTACH) {
@@ -542,6 +631,8 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved) {
         SetEnvironmentVariableA("SDL_JOYSTICK_WGI", "0");
         SetEnvironmentVariableA("SDL_JOYSTICK_DIRECTINPUT", "0");
         SetEnvironmentVariableA("SDL_WINDOWS_GAMEINPUT", "0");
+        patch_game_import("GetRawInputBuffer", (void*)hook_GetRawInputBuffer);
+        patch_game_import("MsgWaitForMultipleObjects", (void*)hook_MsgWaitForMultipleObjects);
     }
     return TRUE;
 }

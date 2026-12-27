@@ -48,8 +48,11 @@ so that `handlers\Dirt Town.js` and `handlers\Dirt Town\shim\steam_api64.dll` bo
 4. **Player 1:** start or host a site (not the editor), press **Esc**, and click **Copy join link**.
 5. **Players 2–4:** click **Join a game** on the main menu and paste the join link.
 
-**Ctrl+Q** closes every window and brings the taskbar back. With two or more keyboard/mouse players, press **End** to
-lock or unlock input to each window.
+**Ctrl+Q** closes every window and brings the taskbar back.
+
+**Two or more keyboard/mouse players:** drag each keyboard *and* its mouse onto the same screen. Input locks by itself a
+few seconds after the last window opens, and from then on each mouse has its own cursor and only controls its own window.
+Press **End** to unlock (to use your PC normally) and again to lock. Mouse look only works while input is locked.
 
 ## Options
 
@@ -91,6 +94,8 @@ only what Dirt Town needs:
   streams the whole site to joining players without stalling.
 - **Controllers:** tells the game's input library (SDL) to read gamepads through XInput only, so Nucleus can give each
   window its own controller.
+- **Several mice:** the game reads the captured mouse with `GetRawInputBuffer`, which Nucleus' ProtoInput doesn't
+  redirect. The shim hands each window the input of its own mouse there.
 - **Player 1 saves:** when *Player 1 Profile* is on, links Player 1's progress folders to your real save folder.
 
 The shim talks only to the local emulator and your local files. It downloads nothing and contacts no servers.
@@ -102,6 +107,8 @@ DLL's SHA-256.
 
 - **A controller doesn't do anything in its window.** Make sure it's an XInput controller (see Requirements), wake it
   up, and press a button on it in Nucleus Co-op before dragging it onto a screen.
+- **A second mouse doesn't click or look around.** Update to v1.0.2 or newer, and make sure input is locked (press
+  **End**).
 - **A PlayStation controller controls two windows at once.** Turn on *Hide DS4 Controller* in DS4Windows (needs
   HidHide).
 - **The taskbar covers the bottom window.** The handler hides the taskbar during play. If it reappears, press Ctrl+Q

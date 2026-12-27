@@ -126,6 +126,7 @@ Game.ProtoInput.FreezeExternalInputWhenInputNotLocked = true;
 Game.ProtoInput.AutoHideTaskbar = true;
 
 var useMultiKbmHooks = false;
+var WM_MOUSELEAVE = 0x02A3;
 
 Game.ProtoInput.OnInputLocked = function() {
   if (!useMultiKbmHooks) {
@@ -149,6 +150,10 @@ Game.ProtoInput.OnInputLocked = function() {
     ProtoInput.EnableMessageFilter(player.ProtoInputInstanceHandle, ProtoInput.Values.MouseWheelFilterID);
     ProtoInput.EnableMessageFilter(player.ProtoInputInstanceHandle, ProtoInput.Values.MouseButtonFilterID);
     ProtoInput.EnableMessageFilter(player.ProtoInputInstanceHandle, ProtoInput.Values.KeyboardButtonFilterID);
+
+    // The real cursor is parked in a screen corner while locked, so Windows keeps telling the other windows that the
+    // mouse left them. SDL then drops hover and clicks for those players.
+    ProtoInput.EnableMessageBlock(player.ProtoInputInstanceHandle, WM_MOUSELEAVE);
 
     ProtoInput.SetRawInputBypass(player.ProtoInputInstanceHandle, false);
     ProtoInput.SetDrawFakeCursor(player.ProtoInputInstanceHandle, true);
@@ -178,7 +183,10 @@ Game.ProtoInput.OnInputUnlocked = function() {
     ProtoInput.DisableMessageFilter(player.ProtoInputInstanceHandle, ProtoInput.Values.MouseButtonFilterID);
     ProtoInput.DisableMessageFilter(player.ProtoInputInstanceHandle, ProtoInput.Values.KeyboardButtonFilterID);
 
-    ProtoInput.SetRawInputBypass(player.ProtoInputInstanceHandle, true);
+    ProtoInput.DisableMessageBlock(player.ProtoInputInstanceHandle, WM_MOUSELEAVE);
+
+    // Keep the bypass off: it would send every mouse to every window and turn all cameras at once.
+    ProtoInput.SetRawInputBypass(player.ProtoInputInstanceHandle, false);
     ProtoInput.SetDrawFakeCursor(player.ProtoInputInstanceHandle, false);
   }
 };
@@ -228,7 +236,7 @@ Game.Description =
   "HOW TO CONNECT:\n" +
   "1. Player 1 starts or hosts a site (not in the editor), opens Esc, and clicks 'Copy join link'.\n" +
   "2. Players 2-4 click 'Join a game' on the main menu and paste the join link (or Player 1's Steam64 ID).\n" +
-  "3. Press Ctrl+Q anytime to close all split-screen windows and restore the taskbar. If using 2+ mice/keyboards, press END to lock/unlock inputs.";
+  "3. Press Ctrl+Q anytime to close all split-screen windows and restore the taskbar. With 2+ keyboards/mice, input locks by itself a few seconds after the last window opens; press END to unlock/lock it.";
 
 // Exact decimal string subtraction: steamId64 - 76561197960265728 (avoids IEEE-754 53-bit precision loss).
 function steamId64ToAccountId(steamIdStr) {
@@ -415,6 +423,8 @@ Game.Play = function() {
     Game.ProtoInput.GetRawInputDataHook = useMultiKbmHooks;
     Game.ProtoInput.MessageFilterHook = useMultiKbmHooks;
     Game.ProtoInput.FreezeExternalInputWhenInputNotLocked = useMultiKbmHooks;
+    // Each mouse only controls its own window while input is locked, so lock it once every window is up.
+    Game.LockInputAtStart = useMultiKbmHooks;
     // Keep UseOpenXinput=false during SetupScreen (avoids 32-slot UI bug), then enable it for launch
     // because ProtoInputHooks64's xinput1_4 hook returns ERROR_DEVICE_NOT_CONNECTED for idx >= 2 otherwise.
     Game.ProtoInput.UseOpenXinput = true;

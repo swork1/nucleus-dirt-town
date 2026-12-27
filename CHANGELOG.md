@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.2
+
+Fixes for two or more keyboard/mouse players:
+
+- Looking around with the mouse now works in every window. The game reads the captured mouse in a way Nucleus Co-op
+  doesn't redirect, so the shim now passes each player's mouse on to it.
+- Menus and clicks now work in every window, not only the one under the real cursor.
+- Input now locks by itself a few seconds after the last window opens. Press **End** to unlock or lock it.
+- While input is unlocked, one mouse no longer reaches every window.
+
 ## 1.0.1
 
 - New option **Debug Overlay** (default *Off*): hides the game's network/debug panel in every window.
