@@ -128,8 +128,26 @@ Game.ProtoInput.AutoHideTaskbar = true;
 var useMultiKbmHooks = false;
 var WM_MOUSELEAVE = 0x02A3;
 
+function usesKeyboardOrMouse(player) {
+  return player.IsRawKeyboard || player.IsRawMouse || player.IsKeyboardPlayer;
+}
+
+// With one keyboard/mouse there is nothing to lock: Nucleus's lock would only take the mouse and keyboard away from the
+// player using them. Undo it and put that player's window back in front.
+function cancelInputLock() {
+  ProtoInput.LockInput(false);
+  for (var i = 0; i < PlayerList.Count; i++) {
+    var player = PlayerList[i];
+    if (usesKeyboardOrMouse(player) && player.ProcessData && player.ProcessData.HWnd) {
+      importNamespace("Nucleus.Gaming.Windows.Interop").User32Interop.SetForegroundWindow(player.ProcessData.HWnd.NativePtr);
+      return;
+    }
+  }
+}
+
 Game.ProtoInput.OnInputLocked = function() {
   if (!useMultiKbmHooks) {
+    cancelInputLock();
     return;
   }
   for (var i = 0; i < PlayerList.Count; i++) {
@@ -412,7 +430,7 @@ Game.Play = function() {
     var kbmPlayers = 0;
     for (var pIdx = 0; pIdx < PlayerList.Count; pIdx++) {
       var pl = PlayerList[pIdx];
-      if (pl.ScreenIndex !== -1 && (pl.IsRawKeyboard || pl.IsRawMouse || pl.IsKeyboardPlayer)) {
+      if (pl.ScreenIndex !== -1 && usesKeyboardOrMouse(pl)) {
         kbmPlayers++;
       }
     }
@@ -431,6 +449,10 @@ Game.Play = function() {
 
     Context.Log("Dirt Town: multiKbm=" + useMultiKbmHooks + ", UseOpenXinput=true");
   }
+
+  // The mouse can click in a controller player's window (to paste a join link, for example), and the game would then trap
+  // the cursor there. Don't let those windows confine it.
+  Game.ProtoInput.ClipCursorHook = !useMultiKbmHooks && !usesKeyboardOrMouse(Player);
 
   var instFolder = Context.GetFolder(Nucleus.Folder.InstancedGameFolder);
   var shimDllSource = Context.ScriptFolder + "\\shim\\steam_api64.dll";

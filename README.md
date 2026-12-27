@@ -54,6 +54,9 @@ so that `handlers\Dirt Town.js` and `handlers\Dirt Town\shim\steam_api64.dll` bo
 few seconds after the last window opens, and from then on each mouse has its own cursor and only controls its own window.
 Press **End** to unlock (to use your PC normally) and again to lock. Mouse look only works while input is locked.
 
+**One keyboard/mouse player with controllers:** no locking needed. The mouse can click in any window, so use it to paste
+the join link for controller players, then click your own window to play. Press **Esc** in the game to free the cursor.
+
 ## Options
 
 These appear in Nucleus Co-op before you press Play.
@@ -109,6 +112,8 @@ DLL's SHA-256.
   up, and press a button on it in Nucleus Co-op before dragging it onto a screen.
 - **A second mouse doesn't click or look around.** Update to v1.0.2 or newer, and make sure input is locked (press
   **End**).
+- **The mouse gets stuck in a controller player's window or a screen corner.** Update to v1.0.3 or newer. To get back to
+  your own window, click it.
 - **A PlayStation controller controls two windows at once.** Turn on *Hide DS4 Controller* in DS4Windows (needs
   HidHide).
 - **The taskbar covers the bottom window.** The handler hides the taskbar during play. If it reappears, press Ctrl+Q

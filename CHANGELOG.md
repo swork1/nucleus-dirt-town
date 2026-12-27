@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.3
+
+Fixes for one keyboard/mouse player with controllers:
+
+- Clicking in a controller player's window no longer traps the mouse there.
+- Pressing **End** no longer pins the mouse in a screen corner. Nothing needs locking with a single mouse, so End now
+  has no effect in this setup.
+
 ## 1.0.2
 
 Fixes for two or more keyboard/mouse players:
