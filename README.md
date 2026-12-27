@@ -99,6 +99,7 @@ only what Dirt Town needs:
   window its own controller.
 - **Several mice:** the game reads the captured mouse with `GetRawInputBuffer`, which Nucleus' ProtoInput doesn't
   redirect. The shim hands each window the input of its own mouse there.
+- **Arrow keys with several keyboards:** Nucleus' ProtoInput passes them on as numpad keys. The shim corrects that.
 - **Player 1 saves:** when *Player 1 Profile* is on, links Player 1's progress folders to your real save folder.
 
 The shim talks only to the local emulator and your local files. It downloads nothing and contacts no servers.
@@ -114,6 +115,10 @@ DLL's SHA-256.
   **End**).
 - **The mouse gets stuck in a controller player's window or a screen corner.** Update to v1.0.3 or newer. To get back to
   your own window, click it.
+- **Arrow keys don't work with several keyboards.** Update to v1.0.4 or newer.
+- **Alt+A or Alt+R does nothing in the game.** Nucleus Co-op uses these as its own shortcuts, so the game never sees
+  them. In Nucleus Co-op's settings, open the **Layout** tab and change *Change Childs Foreground Window* from Alt+A to
+  something you don't use. Alt+R is *Hotkeys Reminder* on the **Settings** tab.
 - **A PlayStation controller controls two windows at once.** Turn on *Hide DS4 Controller* in DS4Windows (needs
   HidHide).
 - **The taskbar covers the bottom window.** The handler hides the taskbar during play. If it reappears, press Ctrl+Q

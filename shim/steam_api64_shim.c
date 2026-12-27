@@ -592,6 +592,39 @@ static DWORD WINAPI hook_MsgWaitForMultipleObjects(DWORD nCount, const HANDLE *p
     return MsgWaitForMultipleObjects(nCount, pHandles, fWaitAll, dwMilliseconds, dwWakeMask);
 }
 
+/* ---- Arrow keys for multiple keyboards/mice ----
+ *
+ * Nucleus' ProtoInput posts each player's key presses as WM_KEYDOWN/WM_KEYUP without the extended-key flag. SDL tells
+ * keys apart by scan code, so it takes the arrow keys, Home, Delete, etc. for their numpad twins. Put the flag back. */
+static bool is_extended_key(WPARAM vk) {
+    switch (vk) {
+        case VK_UP: case VK_DOWN: case VK_LEFT: case VK_RIGHT:
+        case VK_HOME: case VK_END: case VK_PRIOR: case VK_NEXT: case VK_INSERT: case VK_DELETE:
+        case VK_DIVIDE: case VK_LWIN: case VK_RWIN: case VK_APPS:
+            return true;
+        default:
+            return false;
+    }
+}
+
+/* Only ProtoInput's GetRawInputData() hook accepts its made-up handles. Without it, key messages come from Windows and
+ * are already right (the numpad sends the same keys without the flag while Num Lock is off). */
+static bool input_is_redirected(void) {
+    UINT size = 0;
+    return GetRawInputData((HRAWINPUT)(ULONG_PTR)PROTO_RAWINPUT_TAG, RID_INPUT, NULL, &size,
+                           sizeof(RAWINPUTHEADER)) != (UINT)-1;
+}
+
+static LRESULT WINAPI hook_DispatchMessageW(const MSG *msg) {
+    if (msg && (msg->message == WM_KEYDOWN || msg->message == WM_KEYUP) && !(HIWORD(msg->lParam) & KF_EXTENDED) &&
+        is_extended_key(msg->wParam) && input_is_redirected()) {
+        MSG fixed = *msg;
+        fixed.lParam |= (LPARAM)KF_EXTENDED << 16;
+        return DispatchMessageW(&fixed);
+    }
+    return DispatchMessageW(msg);
+}
+
 /* Points the game's own import of a user32 function at a replacement. */
 static void patch_game_import(const char *name, void *replacement) {
     uint8_t *base = (uint8_t*)GetModuleHandleW(NULL);
@@ -633,6 +666,7 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved) {
         SetEnvironmentVariableA("SDL_WINDOWS_GAMEINPUT", "0");
         patch_game_import("GetRawInputBuffer", (void*)hook_GetRawInputBuffer);
         patch_game_import("MsgWaitForMultipleObjects", (void*)hook_MsgWaitForMultipleObjects);
+        patch_game_import("DispatchMessageW", (void*)hook_DispatchMessageW);
     }
     return TRUE;
 }

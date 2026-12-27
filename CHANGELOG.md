@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.4
+
+- Arrow keys, Home, End, Page Up/Down, Insert, and Delete now work with two or more keyboard/mouse players. The game took
+  them for numpad keys.
+- README: how to free **Alt+A** if your controls use Alt with WASD.
+
 ## 1.0.3
 
 Fixes for one keyboard/mouse player with controllers:
